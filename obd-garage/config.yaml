@@ -1,0 +1,21 @@
+name: "OBD Tracker – wspólne auto"
+version: "1.0.0"
+slug: obd_garage
+description: "Wspólny rejestr tankowań i podsumowań przejazdów dla dwóch kierowców"
+url: "https://github.com/wgawel/obd2-tracker-releases"
+arch:
+  - amd64
+  - aarch64
+init: false
+startup: application
+boot: auto
+ports:
+  8091/tcp: 8091
+ports_description:
+  8091/tcp: "API rejestru dla Cloudflare Tunnel"
+options:
+  driver_a_key: ""
+  driver_b_key: ""
+schema:
+  driver_a_key: password
+  driver_b_key: password

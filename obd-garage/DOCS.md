@@ -1,0 +1,18 @@
+# OBD Tracker – wspólne auto
+
+Dodatek dla jednego samochodu i dwóch zaufanych kierowców. Wymaga Home Assistant z obsługą aplikacji (dodatków) na amd64 lub aarch64. Oba klucze dają taki sam dostęp do danych auta, w tym do edycji i usuwania. Możesz wymienić jeden klucz bez zmiany drugiego.
+
+## Instalacja i połączenie
+
+1. W Home Assistant otwórz **Ustawienia → Aplikacje (Dodatki) → Sklep → ⋮ → Repozytoria**. Dodaj `https://github.com/wgawel/obd2-tracker-releases`. Odszukaj **OBD Tracker – wspólne auto** i zainstaluj. Pierwsze budowanie obrazu może potrwać kilka minut.
+2. W OBD Tracker na każdym telefonie wejdź w **Opcje → Wspólne auto · Home Assistant**. Ustaw różne nazwy kierowców. Na każdym urządzeniu użyj **Wygeneruj klucz i skopiuj**. Klucz będzie też w polu aplikacji do momentu zamknięcia ekranu. Zachowaj go w menedżerze haseł. W konfiguracji dodatku wklej pierwszy do `driver_a_key`, drugi do `driver_b_key`. Wymagane są dwa różne losowe klucze o długości 32–128 znaków z liter ASCII, cyfr, podkreślenia lub łącznika. Nie używaj tokenów HA ani GitHub. Zapisz i uruchom dodatek.
+3. W [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/routing-to-tunnel/) dodaj do istniejącego tunelu osobną trasę typu **Published application**. Przykładowy host `auto.example.com` skieruj na usługę HTTP `http://192.168.1.20:8091`. Zastąp adres adresem LAN Home Assistant dostępnym z kontenera tunelu. Pozostaw istniejącą trasę głównego panelu HA bez zmian. Portu 8091 nie przekierowuj na routerze. Wewnętrzny odcinek HTTP z kluczem musi pozostać w zaufanej sieci. Ogranicz dostęp sieciowy do portu do tunelu, jeśli to możliwe.
+4. Adres publiczny wymaga HTTPS. Telefon uwierzytelnia się nagłówkiem Authorization Bearer. Osobny host API musi obsługiwać żądania aplikacji bez przekierowania do logowania w przeglądarce ani interaktywnego wyzwania. Zachowaj ochronę panelu HA. Nie buforuj odpowiedzi API. Test `https://auto.example.com/health` zwraca `{"ok":true}`. Wejście na `/v1/me` bez klucza powinno zwrócić HTTP 401.
+5. Na obu telefonach podaj ten sam adres, np. `https://auto.example.com`, bez ścieżki. Na każdym użyj przypisanego mu klucza i wybierz **Sprawdź i połącz telefony**. Potwierdź oznaczenia A i B. Po dodaniu tankowania na jednym telefonie wybierz **Synchronizuj teraz** najpierw tam, potem na drugim. Otwórz ponownie rejestr na drugim urządzeniu. W czasie wspólnej jazdy włącz tryb pasażera na telefonie, który nie ma łączyć się z adapterem. Po zamianie kierowców zmień tryb.
+
+## Dane i utrzymanie
+
+- Wspólne są tankowania (w tym nazwa stacji i stan licznika), nazwy kierowców, czas jazdy, dystans, paliwo i pokrycie odczytami w przedziałach około minuty. Serwer nie potrzebuje zdjęć, współrzędnych GPS, VIN ani surowych ramek OBD. Nazwy stacji i czasy mogą ujawniać miejsca pobytu. Operator tunelu obsługuje ruch HTTPS.
+- Bez sieci telefon zapisuje zmiany lokalnie. Ostatnia edycja według zegara telefonu wygrywa, dlatego włącz automatyczną datę i godzinę. Usunięcia też się synchronizują. Wyłączenie synchronizacji pozostawia istniejące kopie. W razie utraty telefonu wymień odpowiedni klucz w dodatku i uruchom go ponownie.
+- Baza SQLite mieści się w katalogu danych dodatku `/data/garage.db`. Obejmij dodatek regularnymi, zaszyfrowanymi kopiami HA wraz z konfiguracją. Chroń kopie jak klucze. Po odtworzeniu starszej bazy sprawdź stan wpisów na obu telefonach i połącz ponownie, żeby pobrać historię serwera od początku. Zmiany po dacie kopii mogą wymagać ponownego wpisania.
+- Gdy połączenie nie działa, sprawdź dziennik dodatku, oba różne klucze, lokalny port, publiczny test /health i reguły tunelu. Dodatek nie wymaga uprawnień administratora do API Home Assistant.
