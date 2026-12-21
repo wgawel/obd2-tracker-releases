@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>OBD Tracker · Wspólne auto</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/panel.css">
+  <script type="module" src="/panel.mjs"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+  <div class="logo"><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#6fe4c3"/><path d="M7 25a12 12 0 1 1 22 0 M18 21l6-9 M9 15l3 2 M18 9v3 M25 19l3-1" fill="none" stroke="#09282d" stroke-width="2.6" stroke-linecap="round"/><circle cx="18" cy="21" r="3" fill="#09282d"/></svg>OBD Tracker</div>
+  <div id="actions" hidden><span id="state" role="status"></span> <button id="refresh">Odśwież</button> <button id="exit">Wyloguj</button></div>
+</div></header>
+<main class="wrap">
+  <section id="gate">
+    <article>
+      <div class="eyebrow">HOME ASSISTANT</div><h1>Wspólne auto</h1>
+      <p>Wpisz klucz kierowcy z konfiguracji dodatku, aby zobaczyć trasy, pomiary i tankowania.</p>
+      <form id="login" autocomplete="off">
+        <label for="key">Klucz kierowcy A lub B</label>
+        <input id="key" type="password" maxlength="128" required autocomplete="off" placeholder="Wklej klucz dodatku">
+        <button class="primary" id="enter">Otwórz statystyki →</button>
+      </form>
+      <p class="muted" id="message" role="alert">Dostęp do odczytu na 30 minut.</p>
+    </article>
+  </section>
+  <div id="dashboard" hidden>
+    <div class="bar title"><div><div class="eyebrow">WSPÓLNE AUTO</div><h1>Przegląd jazdy</h1></div>
+      <div class="filters"><label>Okres<select id="period"><option value="">Cała historia</option></select></label>
+      <label>Kierowca<select id="driver"><option value="">Wszyscy</option></select></label>
+      <label>Łącz przerwy<select id="gap"><option value="0">Wyłączone</option><option>15 min</option><option selected>30 min</option><option>60 min</option><option>90 min</option></select></label></div>
+    </div>
+    <div id="kpi"></div>
+    <p id="notice" role="status"></p>
+    <nav><button id="tab0" aria-pressed="true">Podróże</button><button id="tab1">Tankowania</button><button id="tab2">Pełne baki</button></nav>
+    <section id="routes">
+      <div class="split">
+        <article class="list"><div class="bar"><h2>Historia</h2><span id="count"></span></div><div id="items"></div></article>
+        <article id="details"><div id="placeholder">Wybierz podróż z listy.</div>
+          <div id="detail" hidden>
+            <div class="bar"><h2 id="when"></h2><span id="who"></span></div><p id="meta"></p>
+            <label id="partLabel">Nagranie<select id="part"></select></label>
+            <p id="status" role="status"></p>
+            <div id="data" hidden>
+              <div id="map"><canvas id="route" aria-label="Ślad GPS"></canvas><div class="overlay"><button id="tiles">Wczytaj mapę OSM</button><a id="credit" hidden href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></div></div>
+              <div class="bar graph"><select id="metric" aria-label="Parametr pomiaru"></select><strong id="value"></strong></div>
+              <canvas id="plot" aria-label="Wykres pomiarów w czasie"></canvas>
+              <input type="range" id="cursor" min="0" aria-label="Wybierz moment">
+              <div class="bar muted"><span id="left"></span><span id="right"></span></div>
+              <div id="point"></div><p id="errors"></p>
+            </div>
+          </div>
+        </article>
+      </div>
+      <p class="muted">Podróże grupowane według czasu rozpoczęcia. Pokrywające się fragmenty są liczone raz, z pierwszeństwem pełniejszego zapisu OBD. Średnia wymaga 95% czasu z pomiarem. Wczytanie mapy ujawnia serwerowi OpenStreetMap przybliżony obszar.</p>
+    </section>
+    <section id="ledger" hidden><article><h2 id="heading"></h2><div class="table"><table id="table"></table></div><p class="muted" id="note"></p></article></section>
+  </div>
+</main>
+</body></html>

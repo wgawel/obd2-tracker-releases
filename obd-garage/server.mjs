@@ -1,6 +1,7 @@
 import {createServer} from 'node:http'
 import {DatabaseSync} from 'node:sqlite'
-import {timingSafeEqual} from 'node:crypto'
+import {archive} from './tracks.mjs'
+import {randomBytes,timingSafeEqual} from 'node:crypto'
 import {readFileSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
 
@@ -35,35 +36,78 @@ export function garage(filename,keys) {
   const current=db.prepare('SELECT data,stamp FROM records WHERE uid=?')
   const save=db.prepare('INSERT OR REPLACE INTO records(uid,stamp,data) VALUES(?,?,?)')
   const page=db.prepare('SELECT seq,data FROM records WHERE seq>? ORDER BY seq LIMIT 51')
+  const tracks=archive(db,current,save)
+  const sessions=new Map()
+  const files=new Map([['/',['index.html','text/html']],['/panel.css',['panel.css','text/css']],
+    ['/panel.mjs',['panel.mjs','text/javascript']],['/stats.mjs',['stats.mjs','text/javascript']]])
   const api=createServer(async (req,res)=>{
+    res.setHeader('X-Content-Type-Options','nosniff')
+    res.setHeader('Cache-Control','private, no-store')
+    res.setHeader('Referrer-Policy','strict-origin')
+    res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
     const send=(code,body={})=>{
       res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'})
       res.end(JSON.stringify(body))
     }
     try {
       if(req.method==='GET' && req.url==='/health') return send(200,{ok:true})
+      if(req.method==='GET'&&files.has(req.url)){
+        const [name,mime]=files.get(req.url)
+        const content=readFileSync(new URL('./'+name,import.meta.url))
+        res.writeHead(200,{'Content-Type':mime+'; charset=utf-8'})
+        return res.end(content)
+      }
       const auth=Buffer.from(req.headers.authorization||'')
       const who=keys.findIndex(key=>{
         const expected=Buffer.from('Bearer '+key)
         return expected.length===auth.length && timingSafeEqual(auth,expected)
       })
-      if(who<0) return send(401)
-      if(req.method==='GET' && req.url==='/v1/me') return send(200,{garage:1,slot:who?'B':'A'})
-      if(req.method!=='POST'||req.url!=='/v1/sync') return send(404)
+      const now=Date.now(), bearer=req.headers.authorization
+      for(const [key,expires] of sessions)if(expires<=now)sessions.delete(key)
+      if(who<0&&!sessions.has(bearer))return send(401)
+      const url=new URL(req.url,'http://garage')
+      if(req.method==='GET'&&url.pathname==='/v2/track')return tracks.get(url.searchParams,send)
+      if(req.method==='GET'&&url.pathname==='/v2/summary'){
+        const cursor=Number(url.searchParams.get('cursor'))
+        if(!integer(cursor))return send(400)
+        const rows=page.all(cursor).slice(0,50)
+        const events=rows.map(r=>JSON.parse(r.data)).filter(e=>e.type!=='deleted')
+        return send(200,{events,tracks:events.filter(e=>tracks.complete(e.uid)).map(e=>e.uid),
+          cursor:rows.at(-1)?.seq??cursor,more:rows.length===50})
+      }
+      if(req.method==='DELETE'&&req.url==='/v2/session'){sessions.delete(bearer);return send(200)}
+      if(who<0)return send(403)
+      if(req.method==='POST'&&req.url==='/v2/session'){
+        if(sessions.size>=64)sessions.delete(sessions.keys().next().value)
+        const token=randomBytes(32).toString('base64url')
+        sessions.set('Bearer '+token,now+1800000)
+        return send(200,{token})
+      }
+      if(req.method==='GET' && req.url==='/v1/me') return send(200,{garage:1,tracks:2,slot:who?'B':'A'})
+      if(req.method!=='POST'||!['/v1/sync','/v2/track'].includes(req.url)) return send(404)
       let n=0,parts=[]
       for await(const part of req) {
         n+=part.length
         if(n>2000000) return send(413)
         parts.push(part)
       }
-      const {cursor,changes}=JSON.parse(Buffer.concat(parts).toString('utf8'))
+      const body=JSON.parse(Buffer.concat(parts).toString('utf8'))
+      if(!body || typeof body!=='object')return send(400)
+      if(req.url==='/v2/track')return tracks.put(body,send)
+      const {cursor,changes}=body
       if(!integer(cursor)||!Array.isArray(changes)||changes.length>10||!changes.every(validate)) return send(400)
       const accepted=[]
       db.exec('BEGIN IMMEDIATE')
       try {
         for(const e of changes) {
           const old=current.get(e.uid)
-          if(!old||e.stamp>old.stamp) save.run(e.uid,e.stamp,JSON.stringify(e))
+          if(!old||e.stamp>old.stamp){
+            const prior=old&&JSON.parse(old.data)
+            if(!prior||e.type==='deleted'||prior.type==='fuel'&&e.type==='fuel'){
+              save.run(e.uid,e.stamp,JSON.stringify(e))
+              if(e.type==='deleted')tracks.remove(e.uid)
+            }
+          }
           accepted.push(JSON.parse(current.get(e.uid).data))
         }
         db.exec('COMMIT')
@@ -72,7 +116,9 @@ export function garage(filename,keys) {
       let bytes=0,count=0
       while(count<rows.length && count<50 && bytes<1500000) bytes+=Buffer.byteLength(rows[count++].data)
       const events=rows.slice(0,count)
-      send(200,{accepted,events:events.map(x=>JSON.parse(x.data)),cursor:events.at(-1)?.seq??cursor,more:count<rows.length})
+      const data=events.map(x=>JSON.parse(x.data))
+      send(200,{accepted,events:data,tracks:data.filter(e=>tracks.complete(e.uid)).map(e=>e.uid),
+        cursor:events.at(-1)?.seq??cursor,more:count<rows.length})
     } catch(err) { send(err instanceof SyntaxError?400:500) }
   })
   api.requestTimeout=30000
