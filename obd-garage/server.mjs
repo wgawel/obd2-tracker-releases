@@ -7,7 +7,22 @@ import {pathToFileURL} from 'node:url'
 
 const integer=(n,min=0,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(n)&&n>=min&&n<=max
 const string=(s,len)=>typeof s==='string' && s.length<=len && !/[\u0000-\u001f]/.test(s)
-const validKey=k=>typeof k==='string' && /^[A-Za-z0-9_-]{32,128}$/.test(k)
+class ConfigurationError extends Error {}
+function driverKeys(values) {
+  if(!Array.isArray(values)||values.length!==2)throw new ConfigurationError('Nieprawidłowy układ opcji kierowców.')
+  const keys=['driver_a_key','driver_b_key'].map((name,i)=>{
+    const value=values[i]??''
+    if(typeof value!=='string')throw new ConfigurationError(name+' musi być tekstem.')
+    const key=value.trim()
+    if(!key)return null
+    if(key.length<32||key.length>128)throw new ConfigurationError(name+' musi mieć od 32 do 128 znaków.')
+    if(!/^[A-Za-z0-9_-]+$/.test(key))throw new ConfigurationError(name+' zawiera niedozwolone znaki. Użyj liter A–Z, a–z, cyfr, łącznika lub podkreślenia.')
+    return key
+  })
+  if(!keys.some(Boolean))throw new ConfigurationError('Brak kluczy. Ustaw driver_a_key lub driver_b_key. Drugi klucz może pozostać pusty.')
+  if(keys[0]===keys[1])throw new ConfigurationError('driver_a_key i driver_b_key są identyczne. Wygeneruj różne klucze lub wyczyść nieużywane pole.')
+  return keys
+}
 function validate(e) {
   if(!e || typeof e!=='object' || !/^[0-9a-f-]{36}$/.test(e.uid) ||
      !integer(e.stamp,1,Date.now()+86400000)) return false
@@ -28,9 +43,8 @@ function validate(e) {
   } else return false
   return Object.keys(e).every(k=>fields.includes(k))
 }
-export function garage(filename,keys) {
-  if(keys.length!==2 || !keys.every(validKey) || keys[0]===keys[1])
-    throw new Error('Ustaw dwa różne klucze kierowców, 32–128 znaków A-Z a-z 0-9 _ -')
+export function garage(filename,values) {
+  const keys=driverKeys(values)
   const db=new DatabaseSync(filename)
   db.exec('PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS records(seq INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL UNIQUE, stamp INTEGER NOT NULL, data TEXT NOT NULL)')
   const current=db.prepare('SELECT data,stamp FROM records WHERE uid=?')
@@ -59,6 +73,7 @@ export function garage(filename,keys) {
       }
       const auth=Buffer.from(req.headers.authorization||'')
       const who=keys.findIndex(key=>{
+        if(key===null)return false
         const expected=Buffer.from('Bearer '+key)
         return expected.length===auth.length && timingSafeEqual(auth,expected)
       })
@@ -125,7 +140,28 @@ export function garage(filename,keys) {
   api.on('close',()=>db.close())
   return api
 }
+// Never open the database or accept keys over HTTP while configuration is incomplete.
+export function configuredServer(filename,optionsFile,warn=console.warn) {
+  let options
+  try {
+    options=JSON.parse(readFileSync(optionsFile,'utf8'))
+  } catch {
+    warn('OBD Tracker · nie można odczytać /data/options.json.')
+  }
+  try {
+    if(!options||typeof options!=='object'||Array.isArray(options))throw new ConfigurationError('Brak prawidłowej konfiguracji dodatku.')
+    return garage(filename,[options.driver_a_key,options.driver_b_key])
+  } catch(e) {
+    if(!(e instanceof ConfigurationError))throw e
+    warn('OBD Tracker · '+e.message+' W telefonie wybierz Opcje → Wspólne auto → Wygeneruj klucz i skopiuj. Zapisz konfigurację w Home Assistant i uruchom dodatek ponownie.')
+    return createServer((req,res)=>{
+      const home=req.method==='GET'&&req.url==='/'
+      res.writeHead(503,{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',
+        'X-OBD-Setup':'required','Content-Type':home?'text/plain; charset=utf-8':'application/json'})
+      res.end(home?'OBD Tracker · Sprawdź konfigurację kluczy kierowców w Home Assistant. Szczegóły znajdziesz w dzienniku dodatku.':'{"ok":false,"error":"setup_required"}')
+    })
+  }
+}
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
-  const options=JSON.parse(readFileSync('/data/options.json','utf8'))
-  garage('/data/garage.db',[options.driver_a_key,options.driver_b_key]).listen(8091,'0.0.0.0')
+  configuredServer('/data/garage.db','/data/options.json').listen(8091,'0.0.0.0')
 }
