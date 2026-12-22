@@ -153,7 +153,7 @@ export function configuredServer(filename,optionsFile,warn=console.warn) {
     return garage(filename,[options.driver_a_key,options.driver_b_key])
   } catch(e) {
     if(!(e instanceof ConfigurationError))throw e
-    warn('OBD Tracker · '+e.message+' W telefonie wybierz Opcje → Wspólne auto → Wygeneruj klucz i skopiuj. Zapisz konfigurację w Home Assistant i uruchom dodatek ponownie.')
+    warn('OBD Tracker · '+e.message+' W telefonie wybierz Ustawienia → Kierowca i Home Assistant → Wygeneruj klucz i skopiuj. Zapisz konfigurację w Home Assistant i uruchom dodatek ponownie.')
     return createServer((req,res)=>{
       const home=req.method==='GET'&&req.url==='/'
       res.writeHead(503,{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',

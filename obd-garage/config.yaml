@@ -1,5 +1,5 @@
 name: "OBD Tracker – wspólne auto"
-version: "1.1.1"
+version: "1.1.2"
 slug: obd_garage
 description: "Trasy GPS, pomiary OBD, tankowania i panel statystyk dla dwóch kierowców"
 url: "https://github.com/wgawel/obd2-tracker-releases"
