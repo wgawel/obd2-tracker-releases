@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>OBD Tracker · Połącz telefon</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/panel.css">
+  <script type="module" src="/polacz.mjs"></script>
+</head>
+<body>
+<main class="wrap">
+  <section id="gate" class="pair">
+    <article>
+      <div class="eyebrow">OBD TRACKER</div><h1>Połącz telefon</h1>
+      <div id="ready" hidden>
+        <p>Masz już aplikację? Otwórz w niej to zaproszenie.</p>
+        <a class="primary wide" id="open" href="/apk">Otwórz w aplikacji</a>
+        <p class="step">Nie masz? Najpierw ją zainstaluj, potem wróć na tę stronę.</p>
+        <a class="plain wide" href="/apk">Pobierz aplikację na Androida</a>
+        <p class="muted">Możesz też wpisać kod w aplikacji:</p>
+        <p class="code" id="code"></p>
+        <p class="muted">Kod działa 10 minut i tylko raz.</p>
+      </div>
+      <div id="empty" hidden>
+        <p>W tym adresie brakuje kodu. Na połączonym telefonie wybierz <b>Kierowcy i serwer → Dodaj telefon</b> albo otwórz OBD Tracker w Home Assistant.</p>
+        <a class="plain wide" href="/apk">Pobierz aplikację na Androida</a>
+      </div>
+    </article>
+  </section>
+</main>
+</body></html>

@@ -29,16 +29,19 @@ function logout(){
   token='';clearTimeout(expiry);location.replace(location.pathname)
 }
 $('exit').onclick=logout
+async function enter(session){
+  token=session
+  expiry=setTimeout(logout,1800000)
+  $('gate').hidden=true;$('actions').hidden=$('dashboard').hidden=false
+  await refresh()
+}
 $('login').onsubmit=async e=>{
   e.preventDefault()
   const key=$('key').value.trim()
   $('key').value='';$('enter').disabled=true
   try{
     if(location.protocol!=='https:'&&!['127.0.0.1','localhost'].includes(location.hostname))throw Error('Otwórz panel przez HTTPS.')
-    token=(await api('/v2/session','POST',key)).token
-    expiry=setTimeout(logout,1800000)
-    $('gate').hidden=true;$('actions').hidden=$('dashboard').hidden=false
-    await refresh()
+    await enter((await api('/v2/session','POST',key)).token)
   }catch(err){$('message').textContent=err.message}finally{$('enter').disabled=false}
 }
 function options(id,values){
@@ -274,3 +277,6 @@ $('plot').onpointerdown=seek
 $('plot').onpointermove=e=>{if(e.buttons===1)seek(e)}
 window.addEventListener('resize',draw)
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+// The phone opens the panel with a ready read-only session. Take it out of the address at once.
+const ready=/^#s=([A-Za-z0-9_-]{43})$/.exec(location.hash)?.[1]
+if(ready){history.replaceState(null,'',location.pathname);enter(ready)}

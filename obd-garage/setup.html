@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>OBD Tracker</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="panel.css">
+  <script type="module" src="setup.mjs"></script>
+</head>
+<body>
+<main class="wrap setup">
+  <div class="title"><div class="eyebrow">HOME ASSISTANT</div><h1>OBD Tracker</h1></div>
+  <p id="problem" role="alert"></p>
+  <article>
+    <h2>Dodaj telefon</h2>
+    <p>Zainstaluj OBD Tracker, a potem zeskanuj kod aparatem tego telefonu. Kluczy nie trzeba kopiować.</p>
+    <button class="primary" id="invite">Pokaż kod</button>
+    <div id="code-box" hidden>
+      <canvas id="qr" width="10" height="10" aria-label="Kod QR do połączenia telefonu"></canvas>
+      <p class="code" id="code"></p>
+      <p class="muted" id="left" role="status"></p>
+      <a class="plain wide" id="here" target="_blank" rel="noopener">Połącz telefon, na którym to czytasz</a>
+    </div>
+  </article>
+  <article>
+    <h2>Połączone telefony</h2>
+    <div id="phones"></div>
+  </article>
+  <article>
+    <div class="bar"><h2>Logi OBD</h2><span class="muted" id="github"></span></div>
+    <div id="logs"></div>
+  </article>
+  <p class="muted" id="about"></p>
+</main>
+</body></html>

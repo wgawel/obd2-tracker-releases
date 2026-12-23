@@ -1,7 +1,7 @@
 name: "OBD Tracker – wspólne auto"
-version: "1.1.2"
+version: "1.2.0"
 slug: obd_garage
-description: "Trasy GPS, pomiary OBD, tankowania i panel statystyk dla dwóch kierowców"
+description: "Trasy, tankowania, książka serwisowa i panel statystyk. Telefony łączy się kodem QR"
 url: "https://github.com/wgawel/obd2-tracker-releases"
 arch:
   - amd64
@@ -13,9 +13,17 @@ ports:
   8091/tcp: 8091
 ports_description:
   8091/tcp: "API rejestru dla Cloudflare Tunnel"
+ingress: true
+ingress_port: 8099
+panel_icon: "mdi:car-connected"
+panel_title: "OBD Tracker"
 options:
+  public_url: "https://obd.gaw.ovh"
+  logs_token: ""
   driver_a_key: ""
   driver_b_key: ""
 schema:
+  public_url: "url"
+  logs_token: "password?"
   driver_a_key: "password?"
   driver_b_key: "password?"
