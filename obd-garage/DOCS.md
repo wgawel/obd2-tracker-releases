@@ -2,6 +2,10 @@
 
 Dodatek dla jednego samochodu i zaufanych kierowców. Wymaga Home Assistant z obsługą aplikacji (dodatków) na amd64 lub aarch64. Każdy połączony telefon ma taki sam dostęp do danych auta, w tym do edycji i usuwania.
 
+## Aktualizacja do 1.3.0
+
+Zaktualizuj dodatek. Niczego nie trzeba łączyć od nowa. Wersja 1.3.0 dodaje główny telefon i przejmowanie adaptera OBD między telefonami. Starsze aplikacje działają dalej, ale nie czekają na główny telefon.
+
 ## Aktualizacja do 1.2.0
 
 Zrób kopię dodatku i zaktualizuj go. Niczego nie trzeba łączyć od nowa: telefony z kluczami `driver_a_key` i `driver_b_key` działają dalej, starsza aplikacja też. Nowe telefony łączy się kodem QR. Książka serwisowa i logi przez serwer wymagają nowej aplikacji na telefonie.

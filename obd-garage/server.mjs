@@ -4,6 +4,7 @@ import {archive} from './tracks.mjs'
 import {devices,cleanName} from './devices.mjs'
 import {service} from './service.mjs'
 import {logs} from './logs.mjs'
+import {car} from './car.mjs'
 import {qr} from './qr.mjs'
 import {randomBytes} from 'node:crypto'
 import {mkdtempSync,readFileSync} from 'node:fs'
@@ -11,7 +12,7 @@ import {tmpdir} from 'node:os'
 import {dirname,join} from 'node:path'
 import {pathToFileURL} from 'node:url'
 
-export const VERSION='1.2.0' // The same as in config.yaml. A test compares them.
+export const VERSION='1.3.0' // The same as in config.yaml. A test compares them.
 const DEFAULT_URL='https://obd.gaw.ovh',RELEASES='https://github.com/wgawel/obd2-tracker-releases/releases'
 // Lets Android open pairing links in the app without asking. The fingerprint is public: every APK carries it.
 const ASSETLINKS=JSON.stringify([{relation:['delegate_permission/common.handle_all_urls'],target:{namespace:'android_app',
@@ -105,6 +106,7 @@ export function garage(filename,values,{publicUrl=DEFAULT_URL,root,token='',fetc
     return {code:code.slice(0,4)+'-'+code.slice(4),seconds,url,qr:qr(url)}
   }
   const sessions=new Map()
+  const vehicle=car(db,phones)
   const files=new Map([['/',['index.html','text/html']],['/panel.css',['panel.css','text/css']],
     ['/panel.mjs',['panel.mjs','text/javascript']],['/stats.mjs',['stats.mjs','text/javascript']],
     ['/polacz',['polacz.html','text/html']],['/polacz.mjs',['polacz.mjs','text/javascript']]])
@@ -170,13 +172,17 @@ export function garage(filename,values,{publicUrl=DEFAULT_URL,root,token='',fetc
         const data=await read(req,6000000)
         return data?obd.put(url.searchParams.get('kind'),data,send):send(413)
       }
-      if(req.method!=='POST'||!['/v1/sync','/v2/track','/v3/invite','/v3/device','/v3/device/remove','/v3/service'].includes(req.url)) return send(404)
+      if(req.method!=='POST'||!['/v1/sync','/v2/track','/v3/invite','/v3/device','/v3/device/remove','/v3/service','/v3/car'].includes(req.url)) return send(404)
       const data=await read(req,2000000)
       if(!data)return send(413)
       const body=JSON.parse(data.toString('utf8'))
       if(!body || typeof body!=='object')return send(400)
       if(req.url==='/v2/track')return tracks.put(body,send)
       if(req.url==='/v3/service')return book.sync(body,send)
+      if(req.url==='/v3/car'){
+        const state=vehicle.exchange(who.id,body)
+        return state?send(200,state):send(400)
+      }
       if(req.url==='/v3/invite')return send(200,invitation(origin(body.origin??'')??address))
       if(req.url==='/v3/device'){
         const name=cleanName(body.name)

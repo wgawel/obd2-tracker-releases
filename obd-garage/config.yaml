@@ -1,5 +1,5 @@
 name: "OBD Tracker – wspólne auto"
-version: "1.2.0"
+version: "1.3.0"
 slug: obd_garage
 description: "Trasy, tankowania, książka serwisowa i panel statystyk. Telefony łączy się kodem QR"
 url: "https://github.com/wgawel/obd2-tracker-releases"
